@@ -65,8 +65,15 @@ def export():
             categories = [categories]
         category = str(categories[0]) if categories else "Uncategorised"
 
-        # Prepend title so it lands in the first chunk's embedding
-        content = f"# {title}\n\n{body}\n"
+        tags = fm.get("tags") or []
+        if isinstance(tags, str):
+            tags = [tags]
+
+        topic_bits = [str(c) for c in categories] + [str(t) for t in tags]
+        topic_line = f"Topics: {', '.join(topic_bits)}\n\n" if topic_bits else ""
+
+        # Title + taxonomy up front so they land in the first chunk's embedding
+        content = f"# {title}\n\n{topic_line}{body}\n"
 
         out = STAGING_DIR / f"{slug}.md"
         out.write_text(content, encoding="utf-8")
@@ -76,6 +83,7 @@ def export():
                 "url": f"{SITE_URL}/posts/{slug}/",
                 "title": str(title),
                 "category": category,
+                "tags": ", ".join(str(t) for t in tags) if tags else "",
                 "date": post_date,
             }
         }
@@ -83,6 +91,25 @@ def export():
             json.dumps(sidecar, indent=2), encoding="utf-8"
         )
         exported += 1
+
+    # Agent context document: who Deniz is, what the site is
+    about_src = Path(__file__).resolve().parent / "kb_about.md"
+    if about_src.exists():
+        shutil.copy(about_src, STAGING_DIR / "about-deniz.md")
+        sidecar = {
+            "metadataAttributes": {
+                "url": f"{SITE_URL}/about/",
+                "title": "About Deniz Yilmaz",
+                "category": "About",
+                "tags": "About, QA Learning Platform",
+                "date": date.today().isoformat(),
+            }
+        }
+        (STAGING_DIR / "about-deniz.md.metadata.json").write_text(
+            json.dumps(sidecar, indent=2), encoding="utf-8"
+        )
+        exported += 1
+        print("included: about-deniz.md (agent context)")
 
     print(f"\nexported {exported}, skipped {skipped} -> {STAGING_DIR}")
 
