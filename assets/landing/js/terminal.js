@@ -8,6 +8,11 @@ const MAX_QUESTION_LENGTH = 500;
 // RetrieveAndGenerate creates the session server side, we just carry the ID.
 let sessionId = null;
 
+// Only one question may be in flight at a time. Clicks and enters
+// while waiting are ignored, otherwise answers can render under the
+// wrong question when responses return out of order.
+let busy = false;
+
 // Pool of verified questions. Three are shown per load, the first slot
 // fixed to the freshest question, and a clicked chip is replaced from
 // this pool. Every question must be tested against the live endpoint
@@ -113,6 +118,7 @@ function makeSuggestion(q) {
     const li = document.createElement('li');
     li.textContent = q;
     li.addEventListener('click', function() {
+        if (busy) return;
         usedQuestions.add(q);
         const shown = displayedQuestions().filter(function(t) { return t !== q; });
         const candidates = QUESTION_POOL.filter(function(p) {
@@ -143,6 +149,8 @@ function wireSendButton(scope) {
 }
 
 async function processCommand(command) {
+    if (busy) return;
+
     const inputLine = document.querySelector('.terminal-input-line');
     if (inputLine) inputLine.remove();
 
@@ -184,6 +192,7 @@ async function processCommand(command) {
         return;
     }
 
+    busy = true;
     const loadingLine = addLine('Working', 'system loading');
 
     try {
@@ -204,6 +213,7 @@ async function processCommand(command) {
 
         if (response.status === 429) {
             addLine('Error: Too many requests. Wait a moment and try again.', 'error');
+            busy = false;
             addInputLine();
             scrollToBottom();
             return;
@@ -220,7 +230,7 @@ async function processCommand(command) {
         } else if (data.error) {
             addLine(`Error: ${data.error}`, 'error');
         } else {
-            addLine('Error: Unexpected response. Please try again.', 'error');
+            addLine('Error: The agent hiccuped. Ask again.', 'error');
         }
 
     } catch (error) {
@@ -228,6 +238,7 @@ async function processCommand(command) {
         addLine('Error: Could not connect to the agent. Please try again.', 'error');
     }
 
+    busy = false;
     addInputLine();
     scrollToBottom();
 }
@@ -259,11 +270,13 @@ function addLine(text, className) {
     const line = document.createElement('div');
     line.className = `terminal-line ${className}`;
 
-    // Escape HTML first, then convert bare URLs to links
+    // Escape HTML, strip markdown the model emits, then link bare URLs
     const escaped = text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .replace(/^#{1,4}\s+/gm, '');
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     line.innerHTML = escaped.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 
