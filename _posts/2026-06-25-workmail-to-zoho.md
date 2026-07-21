@@ -7,7 +7,7 @@ mermaid: true
 description: "Amazon WorkMail support ends in March 2027. This is the procedure for migrating a custom-domain mailbox to Zoho Mail on the free tier, including Route 53 DNS configuration and the steps required to avoid disrupting an existing SES setup on the same domain."
 image:
   path: /assets/img/headers/zoho-mail.webp
-  lqip: data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAADwAwCdASoUABQAPxF8slQsJ6QjKAqpgCIJZwDI1BDe/0eudUbsZVGoAP7aw1LZOS9Y8Njsn4Gr4ifsTgRKOY9TuTJrvIX0I3zRbzcELI2Eud+lobNyKYQr73oemk0E6psBp3+z6KEehstBShxyImgAAAA=
+  lqip: data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABQBACdASoUABQAPxF8slQsJ6QjKAqpgCIJZQDE2BEvhcgaLrPXfZDUH+EAAP7N632zlLb0UOh+saKDriQdnb36rLLjQWbv5j2cFdBQyPpQRDpeMD9B4NMlB4r0EXle8maL1zLsQQBIiNKHGYCeW2V2AAA=
 ---
 
 Amazon is ending support for Amazon WorkMail on March 31, 2027. New customer sign-ups closed on April 30, 2026. Existing customers retain access until the end-of-support date, after which the service and its resources are removed.
