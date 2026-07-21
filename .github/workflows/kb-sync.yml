@@ -1,0 +1,79 @@
+name: Sync Knowledge Base
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "_posts/**"
+      - "scripts/kb_export.py"
+      - "scripts/kb_about.md"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: kb-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::223791342103:role/digitalden-kb-sync-gha
+          aws-region: eu-west-2
+
+      - name: Export posts for knowledge base
+        run: |
+          pip install pyyaml --quiet
+          python3 scripts/kb_export.py
+
+      - name: Sync to S3
+        run: aws s3 sync kb_staging/ s3://digitalden-kb-content/posts/ --delete
+
+      - name: Start ingestion job
+        id: ingest
+        run: |
+          JOB_ID=$(aws bedrock-agent start-ingestion-job \
+            --knowledge-base-id VOVK5FZMIY \
+            --data-source-id NAJSLHF4VF \
+            --region eu-west-2 \
+            --query "ingestionJob.ingestionJobId" --output text)
+          echo "job_id=$JOB_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for ingestion to complete
+        run: |
+          for i in $(seq 1 30); do
+            STATUS=$(aws bedrock-agent get-ingestion-job \
+              --knowledge-base-id VOVK5FZMIY \
+              --data-source-id NAJSLHF4VF \
+              --ingestion-job-id "${{ steps.ingest.outputs.job_id }}" \
+              --region eu-west-2 \
+              --query "ingestionJob.status" --output text)
+            echo "Ingestion status: $STATUS"
+            if [ "$STATUS" = "COMPLETE" ]; then
+              aws bedrock-agent get-ingestion-job \
+                --knowledge-base-id VOVK5FZMIY \
+                --data-source-id NAJSLHF4VF \
+                --ingestion-job-id "${{ steps.ingest.outputs.job_id }}" \
+                --region eu-west-2 \
+                --query "ingestionJob.statistics"
+              exit 0
+            fi
+            if [ "$STATUS" = "FAILED" ]; then
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "Timed out waiting for ingestion"
+          exit 1
