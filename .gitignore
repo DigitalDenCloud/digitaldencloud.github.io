@@ -26,3 +26,7 @@ assets/js/dist
 
 # .DS_Store files
 .DS_Storekb_staging/
+
+kb_staging/
+.DS_Store
+**/.DS_Store
