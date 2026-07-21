@@ -14,18 +14,18 @@ let sessionId = null;
 // before it earns a slot, and must carry the name since chips fire on
 // cold sessions where pronouns have nothing to resolve against.
 const QUESTION_POOL = [
-    'What did Deniz build with Amazon Bedrock?',
-    'How did Deniz\'s domain get hijacked?',
-    'How does Deniz keep his AWS costs down?',
-    'What has Deniz built with Terraform?',
+    'How did Deniz\'s domain get hijacked through a dangling DNS?',
     'How did Deniz compare Vertex AI Search and RAG Engine?',
-    'What serverless patterns does Deniz use?',
-    'How does Deniz host his Jekyll sites?',
-    'What did Deniz build for the contact form?',
-    'How did Deniz translate YouTube subtitles with AWS?',
-    'What has Deniz done with SageMaker?',
-    'How does Deniz protect his API Gateway endpoints?',
-    'What did Deniz build with Amazon Transcribe?'
+    'How does Deniz run one site across two clouds?',
+    'How does Deniz host video without YouTube or Vimeo?',
+    'How does Deniz protect his API Gateway endpoints from abuse?',
+    'How did Deniz translate a TED talk into Turkish with AWS?',
+    'How does Deniz keep his AWS costs down?',
+    'How does Deniz deploy his Jekyll sites to AWS?',
+    'What does Deniz teach on the QA Learning Platform?',
+    'How did Deniz extract a recipe from a YouTube video?',
+    'How does Deniz\'s serverless weather pipeline work?',
+    'Who is Deniz?'
 ];
 
 function initTerminal() {
